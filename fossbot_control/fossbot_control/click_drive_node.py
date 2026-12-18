@@ -48,7 +48,7 @@ class ClickDriveNode(Node):
         self.declare_parameter('cmd_vel_topic', '/cmd_vel')
         self.declare_parameter('max_linear_speed', 0.3)     # m/s
         self.declare_parameter('max_angular_speed', 1.5)    # rad/s
-        self.declare_parameter('dead_zone', 0.1)            # fraction of half window
+        self.declare_parameter('dead_zone', 0.1)            # 0-1, ignored centre area
         self.declare_parameter('window_width', 640)
         self.declare_parameter('window_height', 480)
         self.declare_parameter('publish_rate', 10.0)        # Hz
@@ -68,7 +68,7 @@ class ClickDriveNode(Node):
         self.driving = False
         self.target = None
 
-        # Camera subscriber (only used as the window background)
+        # The camera image is only used as the window background
         self.subscriber = self.create_subscription(
             Image,
             image_topic,

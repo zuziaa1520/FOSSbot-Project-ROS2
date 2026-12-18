@@ -118,7 +118,7 @@ class GestureNode(Node):
     def __init__(self):
         super().__init__('gesture_node')
 
-        # Parameters
+        # Parameters, so the same node works with a local camera or a stream
         self.declare_parameter('camera_source', '0')
         self.declare_parameter('model_path', default_model_path())
         self.declare_parameter('cmd_vel_topic', '/cmd_vel')
@@ -154,7 +154,7 @@ class GestureNode(Node):
         self.start_time = time.monotonic()
         self.last_timestamp_ms = -1
 
-        # Camera
+        # Open the camera now; timer_callback retries if this fails
         self.capture = None
         self.open_camera()
 
@@ -163,7 +163,7 @@ class GestureNode(Node):
         self.candidate_count = 0
         self.active_gesture = GESTURE_NONE
 
-        # Publishers
+        # /cmd_vel drives the robot, /gesture is shown on the dashboard
         self.cmd_publisher = self.create_publisher(Twist, cmd_vel_topic, 10)
         self.gesture_publisher = self.create_publisher(
             String, gesture_topic, 10)
@@ -196,7 +196,7 @@ class GestureNode(Node):
                                    throttle_duration_sec=5.0)
             return
 
-        # Mirror the image so the preview behaves like a mirror
+        # Mirror the image, so moving your hand left moves it left on screen
         frame = cv2.flip(frame, 1)
         landmarks = self.detect_hand(frame)
         gesture = (classify_gesture(landmarks) if landmarks is not None
@@ -236,7 +236,8 @@ class GestureNode(Node):
             self.active_gesture = self.candidate
             self.get_logger().info(f'Gesture: {self.active_gesture}')
             if self.active_gesture == GESTURE_NONE:
-                # One zero command; then stay quiet so other nodes can drive
+                # Send one stop command, then stay quiet so the click node
+                # can drive
                 self.cmd_publisher.publish(Twist())
 
         if self.active_gesture != GESTURE_NONE:

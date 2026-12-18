@@ -36,7 +36,7 @@ class DashboardNode(Node):
     def __init__(self):
         super().__init__('dashboard_node')
 
-        # Parameters
+        # Parameters: topic names and how much history to show
         self.declare_parameter('odom_topic', '/odom')
         self.declare_parameter('cmd_vel_topic', '/cmd_vel')
         self.declare_parameter('scan_topic', '/scan')
@@ -65,7 +65,7 @@ class DashboardNode(Node):
         self.min_distance = None
         self.gesture = 'none'
 
-        # Subscribers
+        # One subscriber per topic, each callback stores the latest data
         self.create_subscription(Odometry, odom_topic, self.odom_callback, 10)
         self.create_subscription(Twist, cmd_vel_topic, self.cmd_callback, 10)
         self.create_subscription(LaserScan, scan_topic, self.scan_callback, 10)
