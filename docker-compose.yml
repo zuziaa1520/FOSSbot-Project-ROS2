@@ -1,0 +1,66 @@
+# Two containers:
+#   simulator - Gazebo + RViz2 with the FOSSBot, from the lab image
+#               ros2_fossbot_edu (build it first with FOSSBotEduSim's
+#               build_image.sh, see README.md)
+#   control   - this project's nodes: click-to-drive, gestures, dashboard
+#
+# Both use the host network and IPC, like the lab's start_container.sh,
+# so ROS 2 topics flow between them.
+#
+# Run (on Linux / in WSL):
+#   xhost +local:
+#   docker compose up --build
+# Use another camera / stream:
+#   CAMERA_SOURCE=http://localhost:8080/video docker compose up
+
+services:
+  simulator:
+    image: ros2_fossbot_edu
+    container_name: fossbot_simulator
+    network_mode: host
+    ipc: host
+    pid: host
+    shm_size: 1g
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    # Uncomment for GPU rendering on a machine with /dev/dri
+    # devices:
+    #   - /dev/dri:/dev/dri
+    command: >
+      bash -c "source /opt/ros/jazzy/setup.bash &&
+      source /fossbot_ros2/ws_fossbot/install/setup.bash &&
+      ros2 launch fossbot_educational_description single.launch.py
+      world:=${WORLD:-simple_shapes.sdf}"
+
+  control:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
+    image: fossbot_control
+    container_name: fossbot_control
+    network_mode: host
+    ipc: host
+    pid: host
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - CAMERA_SOURCE=${CAMERA_SOURCE:-0}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    # The webcam. Comment this out if the machine has no /dev/video0
+    # (e.g. WSL) and use CAMERA_SOURCE with a stream URL instead.
+    devices:
+      - /dev/video0:/dev/video0
+    depends_on:
+      - simulator
+    command: >
+      bash -c "source /opt/ros/jazzy/setup.bash &&
+      source /ws/install/setup.bash &&
+      ros2 launch fossbot_control fossbot_control_launch.py
+      camera_source:=${CAMERA_SOURCE:-0}"
